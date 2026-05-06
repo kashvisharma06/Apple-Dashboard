@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Inc. (AAPL) — Investor Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #eeede8;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b67;
+      --text-muted: #9ca3a0;
+      --border: rgba(0,0,0,0.10);
+      --border-strong: rgba(0,0,0,0.18);
+      --success-bg: #eaf3de;
+      --success-text: #3b6d11;
+      --danger-bg: #fcebeb;
+      --danger-text: #a32d2d;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --grid-color: rgba(0,0,0,0.06);
+      --chart-muted: #d3d1c7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1c1c1a;
+        --bg-secondary: #242422;
+        --bg-tertiary: #2c2c2a;
+        --text-primary: #f0ede8;
+        --text-secondary: #a0a09a;
+        --text-muted: #6b6b67;
+        --border: rgba(255,255,255,0.10);
+        --border-strong: rgba(255,255,255,0.18);
+        --success-bg: #173404;
+        --success-text: #c0dd97;
+        --danger-bg: #501313;
+        --danger-text: #f09595;
+        --grid-color: rgba(255,255,255,0.07);
+        --chart-muted: #5f5e5a;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .dash-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .dash-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .apple-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--text-primary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dash-title { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+    .dash-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .badge-green {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: var(--radius-md);
+      background: var(--success-bg);
+      color: var(--success-text);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .as-of { font-size: 11px; color: var(--text-muted); }
+
+    /* Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.2rem;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .metric-delta { font-size: 12px; }
+    .delta-up { color: var(--success-text); }
+    .delta-down { color: var(--danger-text); }
+
+    /* Chart cards */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .card-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 3px; }
+    .card-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom row */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+
+    /* Segments */
+    .section-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 14px; }
+
+    .segment-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .segment-name { font-size: 12px; color: var(--text-secondary); width: 88px; flex-shrink: 0; }
+    .segment-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .segment-bar { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+    .segment-val { font-size: 12px; font-weight: 500; color: var(--text-primary); width: 50px; text-align: right; flex-shrink: 0; }
+    .segment-pct { font-size: 11px; color: var(--text-secondary); width: 38px; text-align: right; flex-shrink: 0; }
+
+    .divider { border: none; border-top: 0.5px solid var(--border); margin: 1.25rem 0; }
+
+    /* Geography */
+    .geo-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .geo-row:last-child { border-bottom: none; }
+    .geo-name { font-size: 13px; color: var(--text-primary); width: 100px; flex-shrink: 0; }
+    .geo-bar-wrap { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .geo-bar { height: 100%; border-radius: 3px; }
+    .geo-val { font-size: 12px; font-weight: 500; color: var(--text-primary); width: 44px; text-align: right; flex-shrink: 0; }
+    .geo-pct { font-size: 11px; color: var(--text-secondary); width: 34px; text-align: right; flex-shrink: 0; }
+
+    /* KPI mini-grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 1.25rem;
+    }
+
+    .kpi-mini {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .kpi-mini-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 5px; }
+    .kpi-mini-val { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+
+    /* Footer */
+    .footer {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .footer a { color: var(--text-secondary); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .metrics-grid { grid-template-columns: repeat(3, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+      .bottom-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .metrics-grid { grid-template-columns: 1fr 1fr; }
+      .dash-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .header-right { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="dash-header">
+    <div class="dash-logo">
+      <div class="apple-icon">
+        <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M16.2 12.9C16.2 10.4 17.7 8.8 20 7.9C18.7 6 16.7 5 14.5 4.9C12.4 4.8 10.1 6.2 9 6.2C7.9 6.2 5.9 5 4.2 5C1.2 5.1 0 7.7 0 11.9C0 15.6 2.7 21 5 22.8C6.1 23.8 7.5 23.7 8.9 23C10.2 22.4 11 21.9 12.6 21.9C14.2 21.9 15 22.4 16.3 23.1C17.8 23.8 19.1 23.7 20.2 22.4C21.9 20.7 22.6 18.7 22.5 18.6C19.6 17.5 16.2 15.1 16.2 12.9Z" fill="white"/>
+          <path d="M13 3C13.9 1.9 14.5 0.6 14.2 0C12.8 0.1 11.3 0.9 10.3 2C9.5 2.9 8.8 4.3 9.1 5.6C10.6 5.7 12.1 4.8 13 3Z" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <div class="dash-title">Apple Inc. &nbsp;·&nbsp; AAPL</div>
+        <div class="dash-sub">Investor Financial Dashboard &nbsp;·&nbsp; FY2021 – FY2025 &nbsp;·&nbsp; All figures in USD billions unless stated</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge-green">▲ +6.4% Revenue Growth FY2025</span>
+      <span class="as-of">Fiscal year ends September &nbsp;·&nbsp; Source: Apple SEC 8-K filings</span>
+    </div>
+  </div>
+
+  <!-- KPI Metrics -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">FY2025 Revenue</div>
+      <div class="metric-value">$416B</div>
+      <div class="metric-delta delta-up">▲ +6.4% YoY</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Net Income</div>
+      <div class="metric-value">$124B</div>
+      <div class="metric-delta delta-up">▲ +10.2% YoY</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Gross Margin</div>
+      <div class="metric-value">47.9%</div>
+      <div class="metric-delta delta-up">▲ vs 46.2% in FY24</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Services Revenue</div>
+      <div class="metric-value">$109B</div>
+      <div class="metric-delta delta-up">▲ +13.5% YoY</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Diluted EPS</div>
+      <div class="metric-value">$7.30</div>
+      <div class="metric-delta delta-up">▲ +11% YoY</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Annual revenue &amp; net income</div>
+      <div class="card-sub">FY2021 – FY2025</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#185FA5;"></span>Revenue</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#1D9E75;"></span>Net income</div>
+      </div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="revenueChart" role="img" aria-label="Grouped bar chart showing Apple annual revenue and net income from FY2021 to FY2025. Revenue grew from $365.8B to $416.2B. Net income grew from $94.7B to $124.3B.">Annual revenue: FY2021 $365.8B, FY2022 $394.3B, FY2023 $383.3B, FY2024 $391.0B, FY2025 $416.2B. Net income: FY2021 $94.7B, FY2022 $99.8B, FY2023 $97.0B, FY2024 $93.7B, FY2025 $124.3B.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Quarterly revenue — FY2024 vs FY2025</div>
+      <div class="card-sub">Q1 through Q4 comparison</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#d3d1c7;"></span>FY2024</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#185FA5;"></span>FY2025</div>
+      </div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="quarterlyChart" role="img" aria-label="Grouped bar chart comparing Apple quarterly revenue for FY2024 vs FY2025. FY2025 outpaced FY2024 in every quarter.">Q1: FY2024 $119.6B vs FY2025 $124.3B. Q2: $90.8B vs $95.4B. Q3: $85.8B vs $94.0B. Q4: $94.9B vs $102.5B.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="bottom-row">
+
+    <!-- Segments + margin chart -->
+    <div class="card">
+      <div class="section-title">FY2025 revenue by product segment</div>
+
+      <div class="segment-row">
+        <div class="segment-name">iPhone</div>
+        <div class="segment-bar-bg"><div class="segment-bar" style="width:50.4%;background:#185FA5;"></div></div>
+        <div class="segment-val">$209.6B</div>
+        <div class="segment-pct">50.4%</div>
+      </div>
+      <div class="segment-row">
+        <div class="segment-name">Services</div>
+        <div class="segment-bar-bg"><div class="segment-bar" style="width:26.2%;background:#1D9E75;"></div></div>
+        <div class="segment-val">$109.2B</div>
+        <div class="segment-pct">26.2%</div>
+      </div>
+      <div class="segment-row">
+        <div class="segment-name">Wearables</div>
+        <div class="segment-bar-bg"><div class="segment-bar" style="width:8.6%;background:#EF9F27;"></div></div>
+        <div class="segment-val">$35.7B</div>
+        <div class="segment-pct">8.6%</div>
+      </div>
+      <div class="segment-row">
+        <div class="segment-name">Mac</div>
+        <div class="segment-bar-bg"><div class="segment-bar" style="width:8.1%;background:#7F77DD;"></div></div>
+        <div class="segment-val">$33.7B</div>
+        <div class="segment-pct">8.1%</div>
+      </div>
+      <div class="segment-row">
+        <div class="segment-name">iPad</div>
+        <div class="segment-bar-bg"><div class="segment-bar" style="width:6.7%;background:#D4537E;"></div></div>
+        <div class="segment-val">$28.0B</div>
+        <div class="segment-pct">6.7%</div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="section-title">Gross margin by category (FY2024)</div>
+      <div style="position:relative;width:100%;height:130px;">
+        <canvas id="marginChart" role="img" aria-label="Horizontal bar chart: Services gross margin 73.9%, blended 46.2%, Products 37.2%.">Services 73.9%, Blended 46.2%, Products 37.2%.</canvas>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="section-title">Services revenue growth trend</div>
+      <div style="position:relative;width:100%;height:130px;">
+        <canvas id="servicesChart" role="img" aria-label="Line chart showing Apple Services revenue growth from $68.4B in FY2021 to $109.2B in FY2025.">Services revenue: FY2021 $68.4B, FY2022 $78.1B, FY2023 $85.2B, FY2024 $96.2B, FY2025 $109.2B.</canvas>
+      </div>
+    </div>
+
+    <!-- Geography + investor KPIs -->
+    <div class="card">
+      <div class="section-title">Revenue by geography · FY2025 (est.)</div>
+
+      <div class="geo-row">
+        <div class="geo-name">Americas</div>
+        <div class="geo-bar-wrap"><div class="geo-bar" style="width:43%;background:#185FA5;"></div></div>
+        <div class="geo-val">$179B</div>
+        <div class="geo-pct">43%</div>
+      </div>
+      <div class="geo-row">
+        <div class="geo-name">Europe</div>
+        <div class="geo-bar-wrap"><div class="geo-bar" style="width:25%;background:#1D9E75;"></div></div>
+        <div class="geo-val">$104B</div>
+        <div class="geo-pct">25%</div>
+      </div>
+      <div class="geo-row">
+        <div class="geo-name">Greater China</div>
+        <div class="geo-bar-wrap"><div class="geo-bar" style="width:17%;background:#D85A30;"></div></div>
+        <div class="geo-val">$71B</div>
+        <div class="geo-pct">17%</div>
+      </div>
+      <div class="geo-row">
+        <div class="geo-name">Rest of Asia</div>
+        <div class="geo-bar-wrap"><div class="geo-bar" style="width:9%;background:#888780;"></div></div>
+        <div class="geo-val">$37B</div>
+        <div class="geo-pct">9%</div>
+      </div>
+      <div class="geo-row">
+        <div class="geo-name">Japan</div>
+        <div class="geo-bar-wrap"><div class="geo-bar" style="width:6%;background:#7F77DD;"></div></div>
+        <div class="geo-val">$25B</div>
+        <div class="geo-pct">6%</div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="section-title">Shareholder returns &amp; scale</div>
+      <div class="kpi-grid">
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Share buybacks FY2025</div>
+          <div class="kpi-mini-val">$101B</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Annual dividend / share</div>
+          <div class="kpi-mini-val">$1.02</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Active devices worldwide</div>
+          <div class="kpi-mini-val">2.35B</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Paid subscriptions</div>
+          <div class="kpi-mini-val">1B+</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="section-title">Operating income trend</div>
+      <div style="position:relative;width:100%;height:140px;">
+        <canvas id="opIncomeChart" role="img" aria-label="Line chart showing Apple operating income from $108.9B in FY2021 to $147.4B in FY2025.">Operating income: FY2021 $108.9B, FY2022 $119.4B, FY2023 $114.3B, FY2024 $123.2B, FY2025 $147.4B.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Data sourced from Apple Inc. SEC 8-K earnings filings &amp; annual 10-K reports. FY = Fiscal Year (October – September).</p>
+    <p style="margin-top:4px;">This dashboard is for informational and portfolio purposes only. Not financial advice.</p>
+  </div>
+
+</div>
+
+<script>
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const tickColor = isDark ? '#a0a09a' : '#888';
+  const chartMuted = isDark ? '#5f5e5a' : '#d3d1c7';
+
+  Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif";
+  Chart.defaults.font.size = 11;
+
+  const sharedScales = (yLabel) => ({
+    x: {
+      ticks: { color: tickColor, maxRotation: 0 },
+      grid: { display: false },
+      border: { display: false }
+    },
+    y: {
+      ticks: { color: tickColor, callback: v => yLabel + v + 'B' },
+      grid: { color: gridColor },
+      border: { display: false }
+    }
+  });
+
+  // Annual revenue + net income
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['FY2021','FY2022','FY2023','FY2024','FY2025'],
+      datasets: [
+        {
+          label: 'Revenue',
+          data: [365.8, 394.3, 383.3, 391.0, 416.2],
+          backgroundColor: '#185FA5',
+          borderRadius: 4,
+          borderSkipped: false
+        },
+        {
+          label: 'Net Income',
+          data: [94.7, 99.8, 97.0, 93.7, 124.3],
+          backgroundColor: '#1D9E75',
+          borderRadius: 4,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toFixed(1) + 'B' } }
+      },
+      scales: sharedScales('$')
+    }
+  });
+
+  // Quarterly
+  new Chart(document.getElementById('quarterlyChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Q1','Q2','Q3','Q4'],
+      datasets: [
+        {
+          label: 'FY2024',
+          data: [119.6, 90.8, 85.8, 94.9],
+          backgroundColor: chartMuted,
+          borderRadius: 4,
+          borderSkipped: false
+        },
+        {
+          label: 'FY2025',
+          data: [124.3, 95.4, 94.0, 102.5],
+          backgroundColor: '#185FA5',
+          borderRadius: 4,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toFixed(1) + 'B' } }
+      },
+      scales: sharedScales('$')
+    }
+  });
+
+  // Margin horizontal bar
+  new Chart(document.getElementById('marginChart'), {
+    type: 'bar',
+    indexAxis: 'y',
+    data: {
+      labels: ['Services', 'Blended', 'Products'],
+      datasets: [{
+        data: [73.9, 46.2, 37.2],
+        backgroundColor: ['#1D9E75', '#185FA5', '#7F77DD'],
+        borderRadius: 4,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.x.toFixed(1) + '%' } }
+      },
+      scales: {
+        x: {
+          min: 0, max: 100,
+          ticks: { color: tickColor, callback: v => v + '%' },
+          grid: { color: gridColor },
+          border: { display: false }
+        },
+        y: {
+          ticks: { color: tickColor },
+          grid: { display: false },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  // Services line chart
+  new Chart(document.getElementById('servicesChart'), {
+    type: 'line',
+    data: {
+      labels: ['FY2021','FY2022','FY2023','FY2024','FY2025'],
+      datasets: [{
+        label: 'Services Revenue',
+        data: [68.4, 78.1, 85.2, 96.2, 109.2],
+        borderColor: '#1D9E75',
+        backgroundColor: isDark ? 'rgba(29,158,117,0.12)' : 'rgba(29,158,117,0.10)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointBackgroundColor: '#1D9E75',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toFixed(1) + 'B' } }
+      },
+      scales: sharedScales('$')
+    }
+  });
+
+  // Operating income line chart
+  new Chart(document.getElementById('opIncomeChart'), {
+    type: 'line',
+    data: {
+      labels: ['FY2021','FY2022','FY2023','FY2024','FY2025'],
+      datasets: [{
+        label: 'Operating Income',
+        data: [108.9, 119.4, 114.3, 123.2, 147.4],
+        borderColor: '#185FA5',
+        backgroundColor: isDark ? 'rgba(24,95,165,0.12)' : 'rgba(24,95,165,0.08)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointBackgroundColor: '#185FA5',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toFixed(1) + 'B' } }
+      },
+      scales: sharedScales('$')
+    }
+  });
+</script>
+</body>
+</html>
